@@ -1,0 +1,634 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>词语海战 Battleship Vocabulary</title>
+<style>
+:root {
+  --navy: #102a43;
+  --blue: #1769aa;
+  --light-blue: #dceefb;
+  --ocean: #eaf6ff;
+  --green: #16845b;
+  --red: #d94848;
+  --gold: #f2b84b;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, "Microsoft YaHei", sans-serif;
+  background: linear-gradient(135deg, #dff3ff, #f5fbff);
+  color: var(--navy);
+  min-height: 100vh;
+}
+button {
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 20px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: .15s;
+}
+button:hover { transform: translateY(-2px); }
+button:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+.primary { background: var(--blue); color: white; }
+.secondary { background: #e3edf5; color: var(--navy); }
+.success { background: var(--green); color: white; }
+.danger { background: var(--red); color: white; }
+.page {
+  width: min(900px, 94%);
+  margin: 0 auto;
+  padding: 25px 0 45px;
+}
+header { text-align: center; margin-bottom: 22px; }
+header h1 { margin: 8px 0; font-size: clamp(27px, 5vw, 42px); }
+header p { margin: 0; color: #486581; }
+.panel {
+  background: white;
+  border-radius: 20px;
+  padding: 25px;
+  margin: 16px 0;
+  box-shadow: 0 8px 25px #12344a12;
+}
+h2 { margin-top: 0; }
+.hidden { display: none !important; }
+.center { text-align: center; }
+.button-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+.rules {
+  line-height: 1.8;
+  color: #334e68;
+}
+.fleet {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 15px 0;
+}
+.ship-tag {
+  background: #e8f3fb;
+  padding: 9px 13px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.scoreboard {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.score {
+  background: #edf6fc;
+  border-radius: 14px;
+  padding: 14px;
+  text-align: center;
+}
+.score.active {
+  outline: 3px solid var(--gold);
+  background: #fff8e6;
+}
+.score strong { display: block; font-size: 20px; margin-bottom: 5px; }
+.status {
+  background: #eaf5fc;
+  padding: 14px;
+  border-radius: 12px;
+  text-align: center;
+  margin: 14px 0;
+  line-height: 1.6;
+}
+.word-card {
+  background: linear-gradient(135deg, #1769aa, #164e83);
+  color: white;
+  padding: 28px 15px;
+  border-radius: 18px;
+  text-align: center;
+  margin: 20px 0;
+}
+.word-card .word { font-size: clamp(32px, 7vw, 48px); font-weight: bold; }
+.word-card .unit { opacity: .85; margin-top: 8px; }
+.board-wrap { overflow-x: auto; padding-bottom: 5px; }
+.board {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(38px, 1fr));
+  gap: 5px;
+  width: min(100%, 510px);
+  margin: 15px auto;
+}
+.cell {
+  aspect-ratio: 1;
+  min-width: 0;
+  border-radius: 8px;
+  background: #bfe5f7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: clamp(13px, 3vw, 18px);
+}
+.cell.label { background: transparent; color: #486581; }
+.cell.water { background: #bfe5f7; }
+.cell.hit { background: #f6a6a6; color: #8c1d1d; }
+.cell.miss { background: #d8e1e8; color: #486581; }
+.cell.sunk { background: #d94848; color: white; }
+.cell.clickable { cursor: pointer; border: 2px solid #77bce5; }
+.cell.clickable:hover { background: #83c9ed; }
+.feedback {
+  font-size: 21px;
+  font-weight: bold;
+  text-align: center;
+  padding: 15px;
+  border-radius: 12px;
+  margin: 15px 0;
+}
+.feedback.good { background: #e0f5e9; color: #12633f; }
+.feedback.bad { background: #fde8e8; color: #a52222; }
+.history {
+  max-height: 150px;
+  overflow-y: auto;
+  font-size: 14px;
+  color: #486581;
+  line-height: 1.7;
+}
+.small { font-size: 13px; color: #627d98; }
+@media (max-width: 520px) {
+  .panel { padding: 17px; }
+  button { padding: 11px 15px; }
+  .board { gap: 3px; }
+  .cell { border-radius: 5px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div style="font-size:42px">🚢 🌊 ⚓</div>
+    <h1>词语海战 Battleship</h1>
+    <p>Unit 2 & Unit 3 · 1对1词汇挑战</p>
+  </header>
+
+  <section id="startScreen" class="panel center">
+    <h2>准备好展开词语海战了吗？</h2>
+    <p class="rules">
+      学生和老师各自拥有一支舰队。<br>
+      先通过词语挑战，才能向对方的海域发动攻击！<br>
+      击中对方所有战舰的一方获胜。
+    </p>
+    <div class="fleet">
+      <span class="ship-tag">🚢 航空母舰 × 3格</span>
+      <span class="ship-tag">🛳️ 战舰 × 2格</span>
+      <span class="ship-tag">🚤 潜水艇 × 2格</span>
+      <span class="ship-tag">⛵ 驱逐舰 × 1格</span>
+    </div>
+    <div class="rules" style="text-align:left">
+      **游戏规则：**
+      <ol>
+        <li>学生和老师轮流进行挑战。</li>
+        <li>轮到你时，先抽取一个词语。</li>
+        <li>解释词语意思，或用词语造句。</li>
+        <li>对方判断答案是否正确。</li>
+        <li>答对才能选择一个格子发动攻击；答错则轮到对方。</li>
+        <li>击中对方全部8个战舰格子，即可获胜！</li>
+      </ol>
+    </div>
+    <button class="primary" onclick="startGame()">开始游戏 Start Game</button>
+  </section>
+
+  <section id="passScreen" class="panel center hidden">
+    <h2 id="passTitle">轮到下一位玩家</h2>
+    <p id="passText">请把屏幕交给下一位玩家。</p>
+    <div style="font-size:55px;margin:20px">🔄</div>
+    <button class="primary" onclick="beginTurn()">我准备好了！</button>
+  </section>
+
+  <section id="gameScreen" class="hidden">
+    <div class="panel">
+      <div class="scoreboard">
+        <div id="score0" class="score">
+          <strong>👨‍🎓 学生</strong>
+          <span id="hits0">命中：0 / 8</span>
+        </div>
+        <div id="score1" class="score">
+          <strong>👩‍🏫 老师</strong>
+          <span id="hits1">命中：0 / 8</span>
+        </div>
+      </div>
+      <div id="turnStatus" class="status"></div>
+    </div>
+
+    <div id="quizPanel" class="panel center">
+      <h2>第一关：词语挑战 📚</h2>
+      <p>请解释词语的意思，或用这个词语造一个完整的句子。</p>
+      <div class="word-card">
+        <div class="small" style="color:#dceefb">请解释以下词语</div>
+        <div id="currentWord" class="word">词语</div>
+        <div id="currentUnit" class="unit">Unit 2</div>
+      </div>
+      <p id="quizInstruction">对方请判断答案是否正确。</p>
+      <div class="button-row">
+        <button class="success" onclick="judgeAnswer(true)">答对了 ✓</button>
+        <button class="danger" onclick="judgeAnswer(false)">答错了 ✗</button>
+      </div>
+    </div>
+
+    <div id="attackPanel" class="panel center hidden">
+      <h2>第二关：发动攻击 🎯</h2>
+      <p id="attackInstruction">选择对方海域中的一个格子。</p>
+      <div class="board-wrap"><div id="attackBoard" class="board"></div></div>
+      <p class="small">蓝色：尚未攻击　灰色：未命中　红色：命中</p>
+    </div>
+
+    <div id="resultPanel" class="panel center hidden">
+      <h2 id="resultTitle">攻击结果</h2>
+      <div id="resultMessage" class="feedback"></div>
+      <button class="primary" onclick="nextTurn()">继续游戏</button>
+    </div>
+
+    <div class="panel">
+      <h3>📜 战况记录</h3>
+      <div id="history" class="history">游戏开始！</div>
+    </div>
+  </section>
+
+  <section id="endScreen" class="panel center hidden">
+    <div style="font-size:65px">🏆</div>
+    <h2 id="winnerTitle">恭喜获胜！</h2>
+    <p id="winnerMessage"></p>
+    <button class="primary" onclick="startGame()">再玩一局 Play Again</button>
+    <button class="secondary" onclick="backToStart()">返回主页</button>
+  </section>
+</div>
+
+<script>
+"use strict";
+
+const vocabulary = [
+  {word:"睡眠", unit:"Unit 2"},
+  {word:"频率", unit:"Unit 2"},
+  {word:"敞开心扉", unit:"Unit 2"},
+  {word:"聊天", unit:"Unit 2"},
+  {word:"抒发", unit:"Unit 2"},
+  {word:"沮丧", unit:"Unit 2"},
+  {word:"接触", unit:"Unit 2"},
+  {word:"曾经", unit:"Unit 2"},
+  {word:"拥有", unit:"Unit 2"},
+  {word:"受益", unit:"Unit 2"},
+  {word:"测验", unit:"Unit 2"},
+  {word:"及格", unit:"Unit 2"},
+  {word:"挫折", unit:"Unit 2"},
+  {word:"持之以恒", unit:"Unit 2"},
+  {word:"基础", unit:"Unit 2"},
+  {word:"磨炼", unit:"Unit 2"},
+  {word:"真挚", unit:"Unit 3"},
+  {word:"师傅", unit:"Unit 3"},
+  {word:"窍门", unit:"Unit 3"},
+  {word:"援手", unit:"Unit 3"},
+  {word:"慷慨解囊", unit:"Unit 3"},
+  {word:"和睦", unit:"Unit 3"},
+  {word:"冷漠", unit:"Unit 3"},
+  {word:"挑剔", unit:"Unit 3"},
+  {word:"开销", unit:"Unit 3"},
+  {word:"偶尔", unit:"Unit 3"},
+  {word:"弊端", unit:"Unit 3"}
+];
+
+const ROWS = 5;
+const COLS = 5;
+const TOTAL_SHIP_CELLS = 8;
+const SHIPS = [3, 2, 2, 1];
+
+let players = [];
+let currentPlayer = 0;
+let currentCard = null;
+let deck = [];
+let phase = "start";
+let historyItems = [];
+let pendingTimer = null;
+
+function $(id) {
+  return document.getElementById(id);
+}
+
+function showScreen(id) {
+  ["startScreen","passScreen","gameScreen","endScreen"].forEach(screen => {
+    $(screen).classList.add("hidden");
+  });
+  $(id).classList.remove("hidden");
+}
+
+function shuffle(array) {
+  const copy = [...array];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function makeEmptyGrid() {
+  return Array.from({length: ROWS}, () => Array(COLS).fill(false));
+}
+
+function canPlace(grid, row, col, length, horizontal) {
+  for (let i = 0; i < length; i++) {
+    const r = row + (horizontal ? 0 : i);
+    const c = col + (horizontal ? i : 0);
+    if (r >= ROWS || c >= COLS || grid[r][c]) return false;
+  }
+  return true;
+}
+
+function placeShips() {
+  const grid = makeEmptyGrid();
+  let shipId = 0;
+
+  SHIPS.forEach(length => {
+    let placed = false;
+    let attempts = 0;
+
+    while (!placed && attempts < 1000) {
+      attempts++;
+      const horizontal = Math.random() < 0.5;
+      const row = Math.floor(Math.random() * ROWS);
+      const col = Math.floor(Math.random() * COLS);
+
+      if (canPlace(grid, row, col, length, horizontal)) {
+        for (let i = 0; i < length; i++) {
+          const r = row + (horizontal ? 0 : i);
+          const c = col + (horizontal ? i : 0);
+          grid[r][c] = shipId;
+        }
+        placed = true;
+      }
+    }
+    shipId++;
+  });
+
+  return grid;
+}
+
+function newPlayer(name) {
+  return {
+    name,
+    ships: placeShips(),
+    shots: makeEmptyGrid(),
+    hits: 0,
+    hitCount: 0
+  };
+}
+
+function startGame() {
+  if (pendingTimer) clearTimeout(pendingTimer);
+  pendingTimer = null;
+
+  players = [
+    newPlayer("学生"),
+    newPlayer("老师")
+  ];
+  currentPlayer = 0;
+  deck = shuffle(vocabulary);
+  currentCard = null;
+  historyItems = [];
+  phase = "pass";
+
+  $("history").innerHTML = "游戏开始！两位玩家的舰队已随机部署。";
+  updateScores();
+  showPassScreen();
+}
+
+function backToStart() {
+  if (pendingTimer) clearTimeout(pendingTimer);
+  pendingTimer = null;
+  phase = "start";
+  showScreen("startScreen");
+}
+
+function showPassScreen() {
+  phase = "pass";
+  $("passTitle").textContent = "轮到" + players[currentPlayer].name + "！";
+  $("passText").textContent =
+    "请把屏幕交给" + players[currentPlayer].name +
+    "。准备好后，点击下方按钮开始挑战。";
+  showScreen("passScreen");
+}
+
+function beginTurn() {
+  if (phase !== "pass") return;
+
+  if (deck.length === 0) {
+    deck = shuffle(vocabulary);
+  }
+
+  currentCard = deck.pop();
+  phase = "quiz";
+
+  $("currentWord").textContent = currentCard.word;
+  $("currentUnit").textContent = currentCard.unit;
+  $("quizInstruction").textContent =
+    players[currentPlayer].name + "负责解释，另一位玩家负责判断。";
+
+  $("turnStatus").textContent =
+    "当前回合：" + players[currentPlayer].name +
+    "　|　答对词语才能发动攻击！";
+
+  $("quizPanel").classList.remove("hidden");
+  $("attackPanel").classList.add("hidden");
+  $("resultPanel").classList.add("hidden");
+
+  updateScores();
+  showScreen("gameScreen");
+}
+
+function judgeAnswer(correct) {
+  if (phase !== "quiz") return;
+
+  if (correct) {
+    addHistory(players[currentPlayer].name +
+      " 正确解释了「" + currentCard.word + "」，获得攻击机会！");
+    phase = "attack";
+    $("quizPanel").classList.add("hidden");
+    $("attackPanel").classList.remove("hidden");
+    $("attackInstruction").textContent =
+      players[currentPlayer].name + "，请选择对方海域中的一个格子！";
+    renderAttackBoard();
+  } else {
+    addHistory(players[currentPlayer].name +
+      " 未能正确解释「" + currentCard.word + "」，失去本回合攻击机会。");
+    showResult("这次没答对！", "答错了，本回合不能发动攻击。", false);
+  }
+}
+
+function renderAttackBoard() {
+  const board = $("attackBoard");
+  board.innerHTML = "";
+
+  const corner = document.createElement("div");
+  corner.className = "cell label";
+  board.appendChild(corner);
+
+  for (let c = 0; c < COLS; c++) {
+    const label = document.createElement("div");
+    label.className = "cell label";
+    label.textContent = String.fromCharCode(65 + c);
+    board.appendChild(label);
+  }
+
+  const defender = players[1 - currentPlayer];
+
+  for (let r = 0; r < ROWS; r++) {
+    const rowLabel = document.createElement("div");
+    rowLabel.className = "cell label";
+    rowLabel.textContent = r + 1;
+    board.appendChild(rowLabel);
+
+    for (let c = 0; c < COLS; c++) {
+      const cell = document.createElement("button");
+      cell.className = "cell clickable";
+      cell.type = "button";
+
+      if (defender.shots[r][c] === "hit") {
+        cell.className = "cell hit";
+        cell.textContent = "✕";
+        cell.disabled = true;
+      } else if (defender.shots[r][c] === "miss") {
+        cell.className = "cell miss";
+        cell.textContent = "•";
+        cell.disabled = true;
+      } else {
+        cell.textContent = "🌊";
+        cell.setAttribute("aria-label",
+          "攻击 " + String.fromCharCode(65 + c) + (r + 1));
+        cell.addEventListener("click", () => attack(r, c));
+      }
+
+      board.appendChild(cell);
+    }
+  }
+}
+
+function attack(row, col) {
+  if (phase !== "attack") return;
+
+  const attacker = players[currentPlayer];
+  const defender = players[1 - currentPlayer];
+
+  if (defender.shots[row][col] !== false) return;
+
+  const coordinate = String.fromCharCode(65 + col) + (row + 1);
+  const shipId = defender.ships[row][col];
+  const isHit = shipId !== false;
+
+  defender.shots[row][col] = isHit ? "hit" : "miss";
+
+  if (isHit) {
+    attacker.hitCount++;
+    defender.hits++;
+    updateScores();
+
+    addHistory(attacker.name + " 攻击 " + coordinate + "：命中！");
+    const sunk = isShipSunk(defender, shipId);
+
+    if (defender.hits >= TOTAL_SHIP_CELLS) {
+      showResult("🎯 完美命中！", "你击中了对方所有战舰！", true);
+      return;
+    }
+
+    showResult(
+      sunk ? "🚢 击沉战舰！" : "🎯 命中！",
+      sunk
+        ? "你击中了 " + coordinate + "，并成功击沉一艘战舰！"
+        : "你击中了 " + coordinate + "！",
+      true
+    );
+  } else {
+    addHistory(attacker.name + " 攻击 " + coordinate + "：未命中。");
+    showResult("🌊 未命中！", "攻击 " + coordinate + "，只击中了海水。", false);
+  }
+}
+
+function isShipSunk(defender, shipId) {
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (defender.ships[r][c] === shipId &&
+          defender.shots[r][c] !== "hit") {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+function showResult(title, message, hit) {
+  phase = "result";
+  $("quizPanel").classList.add("hidden");
+  $("attackPanel").classList.add("hidden");
+  $("resultPanel").classList.remove("hidden");
+
+  $("resultTitle").textContent = title;
+  $("resultMessage").textContent = message;
+  $("resultMessage").className =
+    "feedback " + (hit ? "good" : "bad");
+
+  $("turnStatus").textContent =
+    "本回合结束：" + players[currentPlayer].name;
+}
+
+function nextTurn() {
+  if (phase !== "result") return;
+
+  if (players[0].hits >= TOTAL_SHIP_CELLS) {
+    finishGame(0);
+    return;
+  }
+
+  if (players[1].hits >= TOTAL_SHIP_CELLS) {
+    finishGame(1);
+    return;
+  }
+
+  currentPlayer = 1 - currentPlayer;
+  updateScores();
+  showPassScreen();
+}
+
+function finishGame(winnerIndex) {
+  phase = "end";
+  const winner = players[winnerIndex];
+  $("winnerTitle").textContent = "🏆 " + winner.name + " 获胜！";
+  $("winnerMessage").textContent =
+    winner.name + " 成功击中对方全部8个战舰格子！" +
+    " 学生和老师都完成了词汇挑战。";
+  showScreen("endScreen");
+}
+
+function updateScores() {
+  players.forEach((player, index) => {
+    $("hits" + index).textContent =
+      "命中：" + player.hits + " / " + TOTAL_SHIP_CELLS;
+    $("score" + index).classList.toggle(
+      "active", index === currentPlayer
+    );
+  });
+}
+
+function addHistory(message) {
+  historyItems.unshift(message);
+  $("history").innerHTML = "";
+  historyItems.forEach(item => {
+    const line = document.createElement("div");
+    line.textContent = "• " + item;
+    $("history").appendChild(line);
+  });
+}
+
+showScreen("startScreen");
+</script>
+</body>
+</html>
